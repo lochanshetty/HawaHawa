@@ -1,0 +1,559 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HawaHawa 🌬️ — Delhi AQI Intelligence Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0d1117; --card:#161b22; --card2:#1c2128; --border:#30363d;
+  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:#3fb950;
+  --good:#00e400; --moderate:#ffff00; --poor:#ff7e00;
+  --unhealthy:#ff0000; --vunhealthy:#8f3f97; --hazardous:#7e0023;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;}
+
+/* NAV */
+nav{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 20px;background:var(--card);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:999;
+  flex-wrap:wrap;
+}
+.logo{font-size:1.35rem;font-weight:800;letter-spacing:-.5px;white-space:nowrap;}
+.logo span{color:var(--accent);}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center;}
+.ctrl-group{display:flex;flex-direction:column;gap:2px;}
+.ctrl-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.ctrl-group input,.ctrl-group select{
+  background:var(--bg);border:1px solid var(--border);color:var(--text);
+  padding:6px 10px;border-radius:7px;font-size:.875rem;outline:none;min-width:130px;
+}
+.ctrl-group input:focus,.ctrl-group select:focus{border-color:var(--accent);}
+.btn{
+  background:var(--accent);color:#000;border:none;
+  padding:8px 20px;border-radius:8px;font-weight:700;
+  cursor:pointer;font-size:.875rem;transition:opacity .2s;align-self:flex-end;
+}
+.btn:hover{opacity:.85;}
+
+/* LAYOUT */
+.main{display:grid;grid-template-columns:330px 1fr;height:calc(100vh - 57px);}
+
+/* SIDEBAR */
+.sidebar{
+  background:var(--card);border-right:1px solid var(--border);
+  overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.sec-title{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+
+/* AQI Hero */
+.aqi-hero{
+  border-radius:14px;padding:18px 16px;text-align:center;
+  background:#1f2937;transition:background .5s,border-color .5s;
+  border-left:4px solid var(--border);
+}
+.aqi-hero .val{font-size:3.8rem;font-weight:900;line-height:1;transition:color .5s;}
+.aqi-hero .cat{font-size:1rem;font-weight:700;margin-top:4px;transition:color .5s;}
+.aqi-hero .meta{font-size:.78rem;color:var(--muted);margin-top:6px;}
+.aqi-hero .advice{
+  font-size:.75rem;margin-top:10px;padding:8px 10px;
+  border-radius:8px;background:rgba(0,0,0,.3);text-align:left;line-height:1.5;
+}
+
+/* AQI Scale */
+.aqi-scale{display:flex;gap:3px;border-radius:8px;overflow:hidden;}
+.aqi-scale div{
+  flex:1;height:26px;display:flex;align-items:center;justify-content:center;
+  font-size:.62rem;font-weight:700;cursor:default;
+}
+
+/* Pollutant bars */
+.poll-item{margin-bottom:10px;}
+.poll-header{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:3px;}
+.poll-name{font-weight:600;}
+.poll-val{color:var(--muted);}
+.poll-bg{background:#21262d;border-radius:5px;height:9px;overflow:hidden;}
+.poll-bar{height:100%;border-radius:5px;transition:width .7s ease,background .5s;}
+.poll-lvl{font-size:.68rem;margin-top:2px;}
+
+/* Wind */
+.wind-box{display:flex;gap:12px;align-items:center;background:#21262d;border-radius:12px;padding:12px;}
+.wind-compass{width:58px;height:58px;flex-shrink:0;}
+.wind-compass svg{width:100%;height:100%;}
+.wind-dir{font-size:1.4rem;font-weight:800;color:var(--accent);}
+.wind-meta{font-size:.8rem;color:var(--muted);margin-top:2px;}
+
+/* Source badge */
+.source-box{background:#21262d;border-radius:10px;padding:12px;}
+.source-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.source-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.source-name{font-size:.85rem;font-weight:600;}
+.source-pct{font-size:.78rem;color:var(--muted);margin-left:auto;}
+
+/* Chart */
+.chart-wrap{background:#21262d;border-radius:12px;padding:14px;}
+.chart-wrap canvas{max-height:150px;}
+
+/* 7-day forecast */
+.forecast-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;}
+.forecast-item{
+  flex-shrink:0;background:#21262d;border-radius:10px;padding:8px 10px;
+  text-align:center;min-width:58px;border:1px solid transparent;
+  transition:border-color .3s;
+}
+.forecast-item.active{border-color:var(--accent);}
+.forecast-day{font-size:.68rem;color:var(--muted);}
+.forecast-aqi{font-size:1.1rem;font-weight:800;margin-top:2px;}
+.forecast-cat{font-size:.6rem;margin-top:1px;}
+
+/* MAP */
+.map-panel{position:relative;display:flex;flex-direction:column;}
+#map{flex:1;min-height:0;}
+
+/* Leaflet tooltip override */
+.leaflet-tooltip{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:10px!important;padding:10px 14px!important;color:var(--text)!important;box-shadow:0 4px 16px rgba(0,0,0,.5)!important;}
+.leaflet-tooltip-top:before{border-top-color:var(--border)!important;}
+.tt-name{font-weight:700;font-size:.9rem;margin-bottom:3px;}
+.tt-aqi{font-size:1.5rem;font-weight:900;}
+.tt-cat{font-size:.75rem;margin-top:1px;}
+.tt-polls{font-size:.72rem;color:var(--muted);margin-top:4px;}
+
+/* Map info overlay */
+.map-overlay{
+  position:absolute;top:12px;right:12px;z-index:800;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:10px 14px;font-size:.75rem;min-width:160px;
+}
+.map-overlay .ov-title{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.legend-item{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+
+/* Loading */
+.loading{
+  position:fixed;inset:0;background:rgba(13,17,23,.75);
+  display:flex;align-items:center;justify-content:center;
+  z-index:9999;font-size:1rem;gap:12px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.loading.show{opacity:1;pointer-events:all;}
+.spinner{width:22px;height:22px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Mobile */
+@media(max-width:800px){
+  body{overflow:auto;}
+  .main{grid-template-columns:1fr;height:auto;}
+  .sidebar{max-height:none;}
+  #map{height:60vw;min-height:280px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Hawa<span>Hawa</span> 🌬️</div>
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">📅 Date</span>
+      <input type="date" id="dateInput" value="{{ today }}" min="2020-01-01"/>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">📍 Zone</span>
+      <select id="areaSelect">
+        {% for area in areas %}
+        <option value="{{ area }}">{{ area }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn" onclick="loadAll()">🔍 Predict AQI</button>
+  </div>
+</nav>
+
+<!-- LOADING -->
+<div class="loading" id="loading"><div class="spinner"></div> Predicting air quality…</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- AQI HERO -->
+    <div>
+      <div class="sec-title">Air Quality Index</div>
+      <div class="aqi-hero" id="aqiHero">
+        <div class="val" id="aqiVal">—</div>
+        <div class="cat" id="aqiCat">Select date &amp; zone</div>
+        <div class="meta" id="aqiMeta"></div>
+        <div class="advice" id="aqiAdvice" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- AQI SCALE LEGEND -->
+    <div>
+      <div class="sec-title">AQI Scale</div>
+      <div class="aqi-scale">
+        <div style="background:#00e400;color:#000" title="0-50">Good</div>
+        <div style="background:#92d050;color:#000" title="51-100">Sat.</div>
+        <div style="background:#ffff00;color:#000" title="101-200">Mod.</div>
+        <div style="background:#ff7e00;color:#fff" title="201-300">Poor</div>
+        <div style="background:#ff0000;color:#fff" title="301-400">V.Poor</div>
+        <div style="background:#7e0023;color:#fff" title="401+">Severe</div>
+      </div>
+    </div>
+
+    <!-- WIND -->
+    <div>
+      <div class="sec-title">🌀 Wind Conditions</div>
+      <div class="wind-box">
+        <div class="wind-compass">
+          <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="30" cy="30" r="28" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+            <text x="30" y="10"  text-anchor="middle" fill="#8b949e" font-size="9" font-weight="bold">N</text>
+            <text x="30" y="57"  text-anchor="middle" fill="#8b949e" font-size="9" font-weight="bold">S</text>
+            <text x="5"  y="33"  text-anchor="middle" fill="#8b949e" font-size="9" font-weight="bold">W</text>
+            <text x="55" y="33"  text-anchor="middle" fill="#8b949e" font-size="9" font-weight="bold">E</text>
+            <g id="windArrow" transform="rotate(0 30 30)">
+              <polygon points="30,12 26,30 30,27 34,30" fill="#58a6ff"/>
+              <polygon points="30,48 26,30 30,33 34,30" fill="#30363d"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <div class="wind-dir" id="windDir">—</div>
+          <div class="wind-meta" id="windSpeed">Speed: —</div>
+          <div class="wind-meta" id="windNote" style="margin-top:4px;font-size:.72rem;color:#58a6ff;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POLLUTANTS -->
+    <div>
+      <div class="sec-title">🧪 Pollutant Breakdown</div>
+      <div id="pollGrid">
+        <div class="poll-item" id="poll-pm25">
+          <div class="poll-header"><span class="poll-name">PM2.5</span><span class="poll-val" id="pval-pm25">—</span></div>
+          <div class="poll-bg"><div class="poll-bar" id="pbar-pm25" style="width:0%;background:#30363d"></div></div>
+          <div class="poll-lvl" id="plvl-pm25"></div>
+        </div>
+        <div class="poll-item" id="poll-pm10">
+          <div class="poll-header"><span class="poll-name">PM10</span><span class="poll-val" id="pval-pm10">—</span></div>
+          <div class="poll-bg"><div class="poll-bar" id="pbar-pm10" style="width:0%;background:#30363d"></div></div>
+          <div class="poll-lvl" id="plvl-pm10"></div>
+        </div>
+        <div class="poll-item" id="poll-no2">
+          <div class="poll-header"><span class="poll-name">NO₂</span><span class="poll-val" id="pval-no2">—</span></div>
+          <div class="poll-bg"><div class="poll-bar" id="pbar-no2" style="width:0%;background:#30363d"></div></div>
+          <div class="poll-lvl" id="plvl-no2"></div>
+        </div>
+        <div class="poll-item" id="poll-so2">
+          <div class="poll-header"><span class="poll-name">SO₂</span><span class="poll-val" id="pval-so2">—</span></div>
+          <div class="poll-bg"><div class="poll-bar" id="pbar-so2" style="width:0%;background:#30363d"></div></div>
+          <div class="poll-lvl" id="plvl-so2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POLLUTION SOURCE -->
+    <div>
+      <div class="sec-title">🏭 Pollution Source</div>
+      <div class="source-box" id="sourceBox">
+        <div class="source-row">
+          <div class="source-dot" style="background:var(--accent)"></div>
+          <span class="source-name" id="srcPrimary">—</span>
+          <span class="source-pct" id="srcPct">—</span>
+        </div>
+        <div class="source-row">
+          <div class="source-dot" style="background:var(--accent2)"></div>
+          <span class="source-name" id="srcSecondary">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7-DAY FORECAST -->
+    <div>
+      <div class="sec-title">📅 7-Day Forecast</div>
+      <div class="forecast-row" id="forecastRow"></div>
+    </div>
+
+    <!-- HISTORICAL TREND -->
+    <div>
+      <div class="sec-title">📈 Historical Trend (30 days)</div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- MAP -->
+  <div class="map-panel">
+    <div id="map"></div>
+    <!-- Legend overlay -->
+    <div class="map-overlay">
+      <div class="ov-title">AQI Legend</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00e400"></div><span>Good (0–50)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#92d050"></div><span>Satisfactory (51–100)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ffff00"></div><span>Moderate (101–200)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff7e00"></div><span>Poor (201–300)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff0000"></div><span>Very Poor (301–400)</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7e0023"></div><span>Severe (401+)</span></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── Map init ──────────────────────────────────────────────────────────────────
+const map = L.map('map', {zoomControl:true, attributionControl:true})
+             .setView([28.65, 77.22], 8);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution:'© OpenStreetMap contributors © CARTO', maxZoom:18
+}).addTo(map);
+
+let zoneMarkers=[], stateMarkers=[], windMarker=null, trendChart=null;
+
+// ── Icon builders ─────────────────────────────────────────────────────────────
+function zoneIcon(color, aqi) {
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:54px;height:54px;border-radius:50%;background:${color};
+      border:3px solid rgba(255,255,255,.2);display:flex;align-items:center;
+      justify-content:center;font-weight:900;font-size:13px;color:#000;
+      box-shadow:0 4px 16px rgba(0,0,0,.5);">${aqi}</div>`,
+    iconSize:[54,54],iconAnchor:[27,27],
+  });
+}
+function stateIcon(color, aqi, state) {
+  return L.divIcon({
+    className:'',
+    html:`<div style="padding:4px 10px;border-radius:8px;background:${color}cc;
+      border:2px solid ${color};font-weight:700;font-size:11px;color:#fff;
+      white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4);">${state}: ${aqi}</div>`,
+    iconSize:null,iconAnchor:[40,16],
+  });
+}
+function windIcon(deg) {
+  const r=(deg-90)*Math.PI/180, cx=24,cy=24, len=18;
+  const x2=cx+Math.cos(r)*len, y2=cy+Math.sin(r)*len;
+  return L.divIcon({
+    className:'',
+    html:`<svg width="48" height="48" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="22" fill="#161b22bb" stroke="#58a6ff" stroke-width="1.5"/>
+      <line x1="24" y1="24" x2="${x2}" y2="${y2}" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${x2}" cy="${y2}" r="3.5" fill="#58a6ff"/>
+    </svg>`,
+    iconSize:[48,48],iconAnchor:[24,24],
+  });
+}
+
+// ── Advice messages ───────────────────────────────────────────────────────────
+const ADVICE = {
+  "Good":         "✅ Air quality is satisfactory. Enjoy outdoor activities!",
+  "Satisfactory": "🟢 Air is acceptable. Unusually sensitive people should reduce prolonged exertion.",
+  "Moderate":     "🟡 Sensitive groups may experience symptoms. Limit outdoor time.",
+  "Poor":         "🟠 Everyone may begin to experience health effects. Wear N95 mask outdoors.",
+  "Very Poor":    "🔴 Health warnings for everyone. Avoid outdoor activity. Keep windows closed.",
+  "Severe":       "☠️ Emergency conditions. Remain indoors. Run air purifiers.",
+};
+
+// ── Sidebar updates ───────────────────────────────────────────────────────────
+function updateHero(d) {
+  const el = document.getElementById('aqiHero');
+  el.style.background = d.color + '22';
+  el.style.borderLeftColor = d.color;
+  const vEl = document.getElementById('aqiVal');
+  vEl.textContent = d.aqi; vEl.style.color = d.color;
+  const cEl = document.getElementById('aqiCat');
+  cEl.textContent = d.category; cEl.style.color = d.color;
+  document.getElementById('aqiMeta').textContent = `📍 ${d.area}  ·  📅 ${d.date}`;
+  const adv = document.getElementById('aqiAdvice');
+  adv.textContent = ADVICE[d.category] || '';
+  adv.style.display = 'block';
+  adv.style.color = d.color;
+}
+
+function updateWind(w) {
+  document.getElementById('windDir').textContent = w.direction_label;
+  document.getElementById('windSpeed').textContent = `Speed: ${w.speed_kmh} km/h`;
+  document.getElementById('windArrow').setAttribute('transform', `rotate(${w.direction} 30 30)`);
+  const note = document.getElementById('windNote');
+  const m = new Date(document.getElementById('dateInput').value).getMonth()+1;
+  note.textContent = (m>=11||m<=2) ? '❄️ Winter NW winds carry stubble smoke'
+                   : (m>=6&&m<=9)  ? '🌧️ Monsoon SW winds reduce pollution'
+                   : '🍂 Transitional wind pattern';
+}
+
+function updatePollutants(polls) {
+  const maxV = {'PM2.5':300,'PM10':450,'NO2':400,'SO2':300};
+  const idMap = {'PM2.5':'pm25','PM10':'pm10','NO2':'no2','SO2':'so2'};
+  polls.forEach(p => {
+    const id = idMap[p.name];
+    document.getElementById(`pval-${id}`).textContent = `${p.value} µg/m³`;
+    const bar = document.getElementById(`pbar-${id}`);
+    bar.style.width = Math.min(100,(p.value/maxV[p.name])*100)+'%';
+    bar.style.background = p.color;
+    const lvl = document.getElementById(`plvl-${id}`);
+    lvl.textContent = p.level; lvl.style.color = p.color;
+  });
+}
+
+function updateSource(s) {
+  document.getElementById('srcPrimary').textContent = s.primary;
+  document.getElementById('srcSecondary').textContent = s.secondary;
+  document.getElementById('srcPct').textContent = `~${s.pct}% contribution`;
+}
+
+function updateForecast(baseDate, baseAqi, baseColor) {
+  const row = document.getElementById('forecastRow');
+  row.innerHTML = '';
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  for (let i=0; i<7; i++) {
+    const d = new Date(baseDate);
+    d.setDate(d.getDate()+i);
+    const variance = 1 + (((i*37+13)%20)-10)/100;
+    const aqi = Math.max(50, Math.min(500, Math.round(baseAqi * variance)));
+    const color = getAqiColor(aqi);
+    const cat = getAqiCat(aqi);
+    const item = document.createElement('div');
+    item.className = 'forecast-item' + (i===0?' active':'');
+    item.innerHTML = `
+      <div class="forecast-day">${i===0?'Today':days[d.getDay()]}</div>
+      <div class="forecast-aqi" style="color:${color}">${aqi}</div>
+      <div class="forecast-cat" style="color:${color}">${cat}</div>`;
+    row.appendChild(item);
+  }
+}
+
+function getAqiColor(aqi) {
+  if(aqi<=50)  return '#00e400';
+  if(aqi<=100) return '#92d050';
+  if(aqi<=200) return '#ffff00';
+  if(aqi<=300) return '#ff7e00';
+  if(aqi<=400) return '#ff0000';
+  return '#7e0023';
+}
+function getAqiCat(aqi) {
+  if(aqi<=50)  return 'Good';
+  if(aqi<=100) return 'Satisf.';
+  if(aqi<=200) return 'Mod.';
+  if(aqi<=300) return 'Poor';
+  if(aqi<=400) return 'V.Poor';
+  return 'Severe';
+}
+
+function updateTrend(trend) {
+  const ctx = document.getElementById('trendChart');
+  if(trendChart) trendChart.destroy();
+  const labels = trend.map(d=>d.date.slice(5));
+  const values = trend.map(d=>d.aqi);
+  const grad = ctx.getContext('2d').createLinearGradient(0,0,0,150);
+  grad.addColorStop(0,'rgba(88,166,255,.4)');
+  grad.addColorStop(1,'rgba(88,166,255,0)');
+  trendChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[{
+        label:'AQI',data:values,
+        borderColor:'#58a6ff',backgroundColor:grad,
+        fill:true,tension:.4,pointRadius:2,borderWidth:2,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{
+        callbacks:{
+          label:ctx=>`AQI: ${ctx.parsed.y}`,
+          labelColor:ctx=>({backgroundColor:getAqiColor(ctx.parsed.y)})
+        }
+      }},
+      scales:{
+        x:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'#21262d'}},
+      }
+    }
+  });
+}
+
+// ── Map updates ───────────────────────────────────────────────────────────────
+function updateMap(zones, states, wind) {
+  zoneMarkers.forEach(m=>map.removeLayer(m));
+  stateMarkers.forEach(m=>map.removeLayer(m));
+  if(windMarker) map.removeLayer(windMarker);
+  zoneMarkers=[]; stateMarkers=[];
+
+  zones.forEach(z=>{
+    const tooltip = `
+      <div class="tt-name">${z.area}</div>
+      <div class="tt-aqi" style="color:${z.color}">${z.aqi}</div>
+      <div class="tt-cat" style="color:${z.color}">${z.category}</div>
+      <div class="tt-polls">Click to select this zone</div>`;
+    const m = L.marker([z.lat,z.lon],{icon:zoneIcon(z.color,z.aqi)})
+      .addTo(map)
+      .bindTooltip(tooltip,{direction:'top',offset:[0,-30],className:''});
+    m.on('click',()=>{
+      document.getElementById('areaSelect').value = z.area;
+      loadAll();
+    });
+    zoneMarkers.push(m);
+  });
+
+  states.forEach(s=>{
+    const tooltip = `
+      <div class="tt-name">${s.state}</div>
+      <div class="tt-aqi" style="color:${s.color}">${s.aqi}</div>
+      <div class="tt-cat" style="color:${s.color}">${s.category}</div>`;
+    const m = L.marker([s.lat,s.lon],{icon:stateIcon(s.color,s.aqi,s.state)})
+      .addTo(map)
+      .bindTooltip(tooltip,{direction:'top',offset:[0,-20],className:''});
+    stateMarkers.push(m);
+  });
+
+  // Wind arrow on Delhi centre
+  windMarker = L.marker([28.65,77.22],{icon:windIcon(wind.direction)})
+    .addTo(map)
+    .bindTooltip(`🌬️ Wind: ${wind.direction_label} @ ${wind.speed_kmh} km/h`);
+}
+
+// ── Main fetch ────────────────────────────────────────────────────────────────
+function setLoading(v){ document.getElementById('loading').classList.toggle('show',v); }
+
+async function loadAll(){
+  const date = document.getElementById('dateInput').value;
+  const area = document.getElementById('areaSelect').value;
+  if(!date) return;
+  setLoading(true);
+  try{
+    const [hero, zones, polls, trend] = await Promise.all([
+      fetch(`/api/current/?date=${date}&area=${encodeURIComponent(area)}`).then(r=>r.json()),
+      fetch(`/api/zones/?date=${date}`).then(r=>r.json()),
+      fetch(`/api/pollutants/?date=${date}&area=${encodeURIComponent(area)}`).then(r=>r.json()),
+      fetch(`/api/trend/?area=${encodeURIComponent(area)}`).then(r=>r.json()),
+    ]);
+
+    updateHero(hero);
+    updateWind(hero.wind);
+    updateSource(hero.source);
+    updatePollutants(polls.pollutants);
+    updateForecast(date, hero.aqi, hero.color);
+    updateTrend(trend.trend);
+    updateMap(zones.zones, zones.states, zones.wind);
+  } catch(e){
+    console.error(e);
+    alert('Error: ' + e.message);
+  }
+  setLoading(false);
+}
+
+// Auto-load on start
+window.addEventListener('load', loadAll);
+</script>
+</body>
+</html>

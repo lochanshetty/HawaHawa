@@ -1,0 +1,81 @@
+date,city,area,PM25,PM10,NO2,SO2,AQI,source
+2020-01-01,Delhi,Anand Vihar,180,250,85,40,320,Vehicular
+2020-01-02,Delhi,Anand Vihar,200,280,90,45,360,Vehicular
+2020-01-03,Delhi,Punjabi Bagh,150,200,70,35,260,Mixed
+2020-01-04,Delhi,Punjabi Bagh,160,210,75,38,275,Mixed
+2020-01-05,Delhi,Rohini,130,180,60,30,220,Residential
+2020-01-06,Delhi,Rohini,140,190,65,32,235,Residential
+2020-01-07,Delhi,Lodhi Garden,60,90,30,15,90,Green
+2020-01-08,Delhi,Lodhi Garden,55,85,28,14,85,Green
+2020-01-09,Delhi,Okhla,210,300,100,55,380,Industrial
+2020-01-10,Delhi,Okhla,220,310,105,58,400,Industrial
+2020-01-11,Delhi,Anand Vihar,190,260,88,42,335,Vehicular
+2020-01-12,Delhi,Anand Vihar,185,255,86,41,328,Vehicular
+2020-01-13,Delhi,Punjabi Bagh,155,205,72,36,265,Mixed
+2020-01-14,Delhi,Punjabi Bagh,165,215,76,39,280,Mixed
+2020-01-15,Delhi,Rohini,135,185,62,31,228,Residential
+2020-01-16,Delhi,Rohini,145,195,67,33,240,Residential
+2020-01-17,Delhi,Lodhi Garden,58,88,29,14,88,Green
+2020-01-18,Delhi,Lodhi Garden,52,82,27,13,82,Green
+2020-01-19,Delhi,Okhla,215,305,102,56,390,Industrial
+2020-01-20,Delhi,Okhla,225,315,107,60,410,Industrial
+2020-01-21,Delhi,Anand Vihar,195,265,89,43,340,Vehicular
+2020-01-22,Delhi,Anand Vihar,188,258,87,41,330,Vehicular
+2020-01-23,Delhi,Punjabi Bagh,158,208,73,37,268,Mixed
+2020-01-24,Delhi,Punjabi Bagh,168,218,77,40,282,Mixed
+2020-01-25,Delhi,Rohini,138,188,63,31,230,Residential
+2020-01-26,Delhi,Rohini,148,198,68,34,242,Residential
+2020-01-27,Delhi,Lodhi Garden,57,87,28,14,87,Green
+2020-01-28,Delhi,Lodhi Garden,53,83,27,13,83,Green
+2020-01-29,Delhi,Okhla,218,308,103,57,395,Industrial
+2020-01-30,Delhi,Okhla,228,318,108,61,415,Industrial
+2020-02-01,Delhi,Anand Vihar,170,240,82,38,305,Vehicular
+2020-02-02,Delhi,Anand Vihar,175,245,83,39,310,Vehicular
+2020-02-03,Delhi,Punjabi Bagh,145,195,68,33,255,Mixed
+2020-02-04,Delhi,Punjabi Bagh,155,205,73,36,268,Mixed
+2020-02-05,Delhi,Rohini,120,170,55,28,210,Residential
+2020-02-06,Delhi,Rohini,130,180,60,30,222,Residential
+2020-02-07,Delhi,Lodhi Garden,50,80,25,12,78,Green
+2020-02-08,Delhi,Lodhi Garden,48,78,24,12,75,Green
+2020-02-09,Delhi,Okhla,200,290,98,52,370,Industrial
+2020-02-10,Delhi,Okhla,210,300,102,55,385,Industrial
+2020-03-01,Delhi,Anand Vihar,160,230,78,36,290,Vehicular
+2020-03-02,Delhi,Anand Vihar,165,235,80,37,298,Vehicular
+2020-03-03,Delhi,Punjabi Bagh,135,185,65,31,240,Mixed
+2020-03-04,Delhi,Punjabi Bagh,145,195,70,34,255,Mixed
+2020-03-05,Delhi,Rohini,110,160,50,25,195,Residential
+2020-03-06,Delhi,Rohini,120,170,55,28,210,Residential
+2020-03-07,Delhi,Lodhi Garden,45,75,22,11,70,Green
+2020-03-08,Delhi,Lodhi Garden,42,72,21,10,68,Green
+2020-03-09,Delhi,Okhla,190,280,95,50,360,Industrial
+2020-03-10,Delhi,Okhla,200,290,99,53,375,Industrial
+2020-04-01,Delhi,Anand Vihar,140,210,72,34,265,Vehicular
+2020-04-02,Delhi,Anand Vihar,145,215,74,35,272,Vehicular
+2020-04-03,Delhi,Punjabi Bagh,120,170,60,28,220,Mixed
+2020-04-04,Delhi,Punjabi Bagh,130,180,65,31,235,Mixed
+2020-04-05,Delhi,Rohini,100,150,45,22,180,Residential
+2020-04-06,Delhi,Rohini,110,160,50,25,195,Residential
+2020-04-07,Delhi,Lodhi Garden,40,70,20,10,65,Green
+2020-04-08,Delhi,Lodhi Garden,38,68,19,9,62,Green
+2020-04-09,Delhi,Okhla,180,270,92,48,345,Industrial
+2020-04-10,Delhi,Okhla,190,280,96,51,360,Industrial
+2020-10-01,Delhi,Anand Vihar,220,310,95,48,390,Stubble
+2020-10-02,Delhi,Anand Vihar,240,330,100,52,420,Stubble
+2020-10-03,Delhi,Punjabi Bagh,200,290,88,44,365,Stubble
+2020-10-04,Delhi,Punjabi Bagh,210,300,92,46,378,Stubble
+2020-10-05,Delhi,Rohini,180,265,80,40,325,Stubble
+2020-10-06,Delhi,Rohini,190,275,84,42,338,Stubble
+2020-10-07,Delhi,Lodhi Garden,90,130,42,20,155,Stubble
+2020-10-08,Delhi,Lodhi Garden,85,125,40,19,148,Stubble
+2020-10-09,Delhi,Okhla,260,360,115,62,445,Stubble
+2020-10-10,Delhi,Okhla,270,370,120,65,460,Stubble
+2020-11-01,Delhi,Anand Vihar,280,380,110,58,470,Stubble
+2020-11-02,Delhi,Anand Vihar,300,400,115,62,490,Stubble
+2020-11-03,Delhi,Punjabi Bagh,250,350,100,52,430,Stubble
+2020-11-04,Delhi,Punjabi Bagh,265,365,105,55,445,Stubble
+2020-11-05,Delhi,Rohini,220,320,92,46,390,Stubble
+2020-11-06,Delhi,Rohini,235,335,98,49,408,Stubble
+2020-11-07,Delhi,Lodhi Garden,110,160,50,25,190,Stubble
+2020-11-08,Delhi,Lodhi Garden,105,155,48,24,185,Stubble
+2020-11-09,Delhi,Okhla,320,420,130,70,490,Stubble
+2020-11-10,Delhi,Okhla,340,440,135,75,499,Stubble
